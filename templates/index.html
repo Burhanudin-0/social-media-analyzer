@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Social Media Content Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <!-- Marked.js for Markdown rendering + DOMPurify for XSS sanitization (#3) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+</head>
+<body>
+
+  <!-- Background noise texture -->
+  <div class="bg-noise"></div>
+  <div class="bg-gradient"></div>
+
+  <div class="app-wrapper">
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-eyebrow">
+        <span class="dot"></span>
+        <span>Alat Analisis Wacana</span>
+      </div>
+      <h1 class="header-title">
+        Social Media<br />
+        <em>Content Analyzer</em>
+      </h1>
+      <p class="header-subtitle">
+        Bedah narasi dengan 11 pisau analisis dari Ilmu Komunikasi, Sosiologi & Filsafat
+      </p>
+      <div class="header-line"></div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+      <!-- INPUT PANEL -->
+      <section class="panel input-panel">
+        <div class="panel-label">
+          <span class="panel-num">01</span>
+          <span>Input Konten</span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="content-input">
+            Teks / Caption / Narasi / Transkrip
+          </label>
+          <div class="textarea-wrapper">
+            <textarea
+              id="content-input"
+              class="content-textarea"
+              placeholder="Tempelkan teks, caption media sosial, atau transkrip di sini..."
+              maxlength="5000"
+            ></textarea>
+            <div class="char-counter">
+              <span id="char-count">0</span> / 5000
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="analysis-select">
+            Pilih Pisau Analisis
+          </label>
+          <div class="select-wrapper">
+            <select id="analysis-select" class="analysis-select">
+              <option value="" disabled selected>— Pilih metodologi —</option>
+              <option value="Analisis Wacana Kritis">① Analisis Wacana Kritis (Fairclough, van Dijk)</option>
+              <option value="Analisis Wacana Digital">② Analisis Wacana Digital (Ahli Media Baru)</option>
+              <option value="Semiotika">③ Semiotika (Roland Barthes, C.S. Peirce)</option>
+              <option value="Analisis Framing">④ Analisis Framing (Robert N. Entman)</option>
+              <option value="Analisis Retorika Klasik">⑤ Analisis Retorika Klasik (Aristoteles)</option>
+              <option value="Teori Hegemoni">⑥ Teori Hegemoni (Antonio Gramsci)</option>
+              <option value="Logika Dialektika">⑦ Logika Dialektika (Hegel, Marx)</option>
+              <option value="Genealogi Wacana">⑧ Genealogi Wacana (Michel Foucault)</option>
+              <option value="Dekonstruksi">⑨ Dekonstruksi (Jacques Derrida)</option>
+              <option value="Analisis Naratif">⑩ Analisis Naratif (Propp, Todorov)</option>
+              <option value="Agenda Setting & Priming">⑪ Agenda Setting & Priming (McCombs, Shaw)</option>
+            </select>
+            <span class="select-arrow">↓</span>
+          </div>
+        </div>
+
+        <!-- Method info card -->
+        <div class="method-card" id="method-card" style="display:none;">
+          <div class="method-card-label">Pertanyaan Kunci</div>
+          <p class="method-card-question" id="method-question"></p>
+        </div>
+
+        <button class="analyze-btn" id="analyze-btn" onclick="runAnalysis()">
+          <span class="btn-text">Analisis Sekarang</span>
+          <span class="btn-icon">→</span>
+          <span class="btn-loader" style="display:none;">
+            <span class="spinner"></span>
+            Menganalisis...
+          </span>
+        </button>
+      </section>
+
+      <!-- HISTORY PANEL -->
+      <section class="panel history-panel" id="history-panel" style="display:none;">
+        <div class="panel-label">
+          <span class="panel-num">03</span>
+          <span>Riwayat Analisis</span>
+          <button class="clear-history-btn" onclick="clearHistory()">Hapus Semua</button>
+        </div>
+        <div class="history-list" id="history-list"></div>
+      </section>
+
+      <!-- OUTPUT PANEL -->
+      <section class="panel output-panel" id="output-panel">
+        <div class="panel-label">
+          <span class="panel-num">02</span>
+          <span>Hasil Analisis</span>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">◈</div>
+          <p>Hasil analisis akan muncul di sini</p>
+          <span>Masukkan teks dan pilih metode di sebelah kiri</span>
+        </div>
+
+        <!-- Result content -->
+        <div class="result-content" id="result-content" style="display:none;">
+          <div class="result-header">
+            <div>
+              <div class="result-method-tag" id="result-method-tag"></div>
+              <div class="result-timestamp" id="result-timestamp"></div>
+            </div>
+            <button class="copy-btn" id="copy-btn" onclick="copyResult()">
+              <span id="copy-label">Salin Hasil</span>
+            </button>
+          </div>
+          <div class="result-body" id="result-body"></div>
+        </div>
+
+        <!-- Error state -->
+        <div class="error-state" id="error-state" style="display:none;">
+          <div class="error-icon">⚠</div>
+          <p id="error-message">Terjadi kesalahan.</p>
+          <span>Coba lagi atau periksa koneksi Anda</span>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <p>Didukung oleh <strong>Gemini AI</strong> · Metodologi dari Ilmu Komunikasi, Sosiologi & Filsafat</p>
+    </footer>
+
+  </div>
+
+  <script>
+    // ============================================================
+    // HISTORY — simpan di sessionStorage, maks 10 item
+    // ============================================================
+    const HISTORY_KEY = "sma_history";
+    const HISTORY_MAX = 10;
+
+    function loadHistory() {
+      try {
+        return JSON.parse(sessionStorage.getItem(HISTORY_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(items) {
+      sessionStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+    }
+
+    function addToHistory(entry) {
+      const items = loadHistory();
+      // Sisipkan di awal, potong jika lebih dari maks
+      items.unshift(entry);
+      if (items.length > HISTORY_MAX) items.splice(HISTORY_MAX);
+      saveHistory(items);
+      renderHistory();
+    }
+
+    function clearHistory() {
+      sessionStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const items = loadHistory();
+      const panel = document.getElementById("history-panel");
+      const list  = document.getElementById("history-list");
+
+      if (items.length === 0) {
+        panel.style.display = "none";
+        return;
+      }
+
+      panel.style.display = "flex";
+      list.innerHTML = items.map((item, idx) => `
+        <div class="history-item" onclick="restoreHistory(${idx})">
+          <div class="history-item-header">
+            <span class="history-method-tag">${escapeHtml(item.analysisType)}</span>
+            <span class="history-time">${escapeHtml(item.timestamp)}</span>
+          </div>
+          <p class="history-preview">${escapeHtml(item.textPreview)}</p>
+        </div>
+      `).join("");
+    }
+
+    function restoreHistory(idx) {
+      const items = loadHistory();
+      const item = items[idx];
+      if (!item) return;
+
+      // Restore input
+      textarea.value = item.text;
+      charCount.textContent = item.text.length;
+      selectEl.value = item.analysisType;
+
+      // Tampilkan pertanyaan kunci
+      if (keyQuestions[item.analysisType]) {
+        methodQuestion.textContent = keyQuestions[item.analysisType];
+        methodCard.style.display = "block";
+      }
+
+      // Tampilkan hasil
+      lastResult = item.result;
+      showResult(item.result, item.analysisType, item.timestamp);
+
+      // Scroll ke output
+      document.getElementById("output-panel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Render history saat halaman dimuat
+    renderHistory();
+
+    // ============================================================
+    // METHOD KEY QUESTIONS
+    // ============================================================
+    const keyQuestions = {
+      "Analisis Wacana Kritis": "Siapa yang diuntungkan dan dirugikan oleh narasi ini?",
+      "Analisis Wacana Digital": "Bagaimana fitur platform siber membentuk produksi dan konsumsi pesan ini?",
+      "Semiotika": "Bagaimana tanda (denotasi, konotasi, mitos) bekerja memproduksi makna?",
+      "Analisis Framing": "Bagaimana masalah didefinisikan, penyebabnya didiagnosis, dan sanksi moralnya ditetapkan?",
+      "Analisis Retorika Klasik": "Bagaimana teks ini memainkan Ethos, Pathos, dan Logos?",
+      "Teori Hegemoni": "Bagaimana kelompok dominan membuat masyarakat tunduk secara sukarela?",
+      "Logika Dialektika": "Bagaimana Tesis dan Antitesis terjadi bersamaan melahirkan sintesis?",
+      "Genealogi Wacana": "Bagaimana sistem pengetahuan ini mendisiplinkan pikiran dan tindakan?",
+      "Dekonstruksi": "Bagaimana teks ini sebenarnya membatalkan argumennya sendiri?",
+      "Analisis Naratif": "Siapa Villain, Victim, dan Hero dalam teks ini?",
+      "Agenda Setting & Priming": "Mengapa kita dikondisikan menganggap isu ini paling penting?",
+    };
+
+    // ============================================================
+    // CHAR COUNTER
+    // ============================================================
+    const textarea = document.getElementById("content-input");
+    const charCount = document.getElementById("char-count");
+
+    textarea.addEventListener("input", () => {
+      const len = textarea.value.length;
+      charCount.textContent = len;
+      if (len > 4500) {
+        charCount.style.color = "#e05a5a";
+      } else if (len > 4000) {
+        charCount.style.color = "#e0a85a";
+      } else if (len > 0 && len < 30) {
+        charCount.style.color = "#e0a85a"; // #10: peringatan teks terlalu pendek
+      } else {
+        charCount.style.color = "";
+      }
+    });
+
+    // ============================================================
+    // SELECT — Show method card
+    // ============================================================
+    const selectEl = document.getElementById("analysis-select");
+    const methodCard = document.getElementById("method-card");
+    const methodQuestion = document.getElementById("method-question");
+
+    selectEl.addEventListener("change", () => {
+      const val = selectEl.value;
+      if (val && keyQuestions[val]) {
+        methodQuestion.textContent = keyQuestions[val];
+        methodCard.style.display = "block";
+        methodCard.classList.add("fade-in");
+      } else {
+        methodCard.style.display = "none";
+      }
+    });
+
+    // ============================================================
+    // ANALYZE
+    // ============================================================
+    let lastResult = "";
+
+    async function runAnalysis() {
+      const text = textarea.value.trim();
+      const analysisType = selectEl.value;
+
+      // Validasi
+      if (!text) {
+        showError("Teks tidak boleh kosong. Tempelkan konten terlebih dahulu.");
+        return;
+      }
+      if (!analysisType) {
+        showError("Pilih salah satu pisau analisis terlebih dahulu.");
+        return;
+      }
+      if (text.length > 5000) {
+        showError("Teks melebihi batas 5000 karakter.");
+        return;
+      }
+
+      setLoading(true);
+      hideAllStates();
+
+      try {
+        const response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, analysis_type: analysisType }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          showError(data.error || "Terjadi kesalahan pada server.");
+          return;
+        }
+
+        lastResult = data.result;
+        showResult(data.result, data.analysis_type);
+
+        // Simpan ke history
+        addToHistory({
+          analysisType: data.analysis_type,
+          text: text,
+          textPreview: text.length > 80 ? text.slice(0, 80) + "…" : text,
+          result: data.result,
+          timestamp: new Date().toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
+        });
+
+      } catch (err) {
+        showError("Gagal terhubung ke server. Pastikan Flask sudah berjalan.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ============================================================
+    // UI HELPERS
+    // ============================================================
+    function setLoading(isLoading) {
+      const btn = document.getElementById("analyze-btn");
+      const btnText = btn.querySelector(".btn-text");
+      const btnIcon = btn.querySelector(".btn-icon");
+      const btnLoader = btn.querySelector(".btn-loader");
+
+      btn.disabled = isLoading;
+      if (isLoading) {
+        btnText.style.display = "none";
+        btnIcon.style.display = "none";
+        btnLoader.style.display = "flex";
+      } else {
+        btnText.style.display = "inline";
+        btnIcon.style.display = "inline";
+        btnLoader.style.display = "none";
+      }
+    }
+
+    function hideAllStates() {
+      document.getElementById("empty-state").style.display = "none";
+      document.getElementById("result-content").style.display = "none";
+      document.getElementById("error-state").style.display = "none";
+    }
+
+    function showResult(markdown, methodName, timestamp = null) {
+      hideAllStates();
+      const resultContent = document.getElementById("result-content");
+      const resultBody = document.getElementById("result-body");
+      const resultMethodTag = document.getElementById("result-method-tag");
+      const resultTimestamp = document.getElementById("result-timestamp");
+
+      resultMethodTag.textContent = methodName;
+      resultTimestamp.textContent = timestamp || new Date().toLocaleString("id-ID", {
+        dateStyle: "long", timeStyle: "short"
+      });
+
+      // #3: Sanitasi output AI sebelum dirender — cegah XSS
+      const rawHTML = marked.parse(markdown);
+      resultBody.innerHTML = DOMPurify.sanitize(rawHTML);
+      resultContent.style.display = "block";
+      resultContent.classList.add("fade-in");
+
+      // Scroll to output on mobile
+      resultContent.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function showError(message) {
+      hideAllStates();
+      document.getElementById("error-message").textContent = message;
+      document.getElementById("error-state").style.display = "flex";
+    }
+
+    async function copyResult() {
+      if (!lastResult) return;
+      try {
+        await navigator.clipboard.writeText(lastResult);
+        const label = document.getElementById("copy-label");
+        label.textContent = "✓ Tersalin!";
+        setTimeout(() => { label.textContent = "Salin Hasil"; }, 2000);
+      } catch {
+        const label = document.getElementById("copy-label");
+        label.textContent = "Gagal salin";
+      }
+    }
+  </script>
+
+</body>
+</html>
